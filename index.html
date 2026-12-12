@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Due Diligence Dashboard</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#f5f4f0;--surface:#ffffff;--surface2:#eeece7;
+  --border:rgba(0,0,0,0.09);--border2:rgba(0,0,0,0.16);
+  --text:#1c1c1c;--muted:#7a7570;
+  --accent:#8b6914;--accent-light:#fdf3dc;
+  --accent2:#2d5fa6;--accent2-light:#e8f0fc;
+  --red:#b83025;--red-bg:#fef0ee;--red-border:rgba(184,48,37,0.2);
+  --green:#1a7045;--green-bg:#edf7f1;--green-border:rgba(26,112,69,0.2);
+  --font-display:Georgia,'Times New Roman',serif;
+  --font-body:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;
+  --font-mono:'SF Mono','Fira Code','Fira Mono','Roboto Mono',Menlo,monospace;
+}
+body{background:var(--bg);color:var(--text);font-family:var(--font-body);min-height:100vh;font-size:14px;line-height:1.5;}
+
+#search-screen{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem;position:relative;overflow:hidden;}
+#search-screen::before{content:'';position:absolute;width:700px;height:700px;border-radius:50%;background:radial-gradient(circle,rgba(139,105,20,0.07) 0%,transparent 70%);top:40%;left:50%;transform:translate(-50%,-50%);pointer-events:none;}
+#search-screen::after{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,transparent,transparent 39px,rgba(0,0,0,0.025) 39px,rgba(0,0,0,0.025) 40px),repeating-linear-gradient(90deg,transparent,transparent 39px,rgba(0,0,0,0.025) 39px,rgba(0,0,0,0.025) 40px);}
+.search-eyebrow{font-family:var(--font-mono);font-size:10px;letter-spacing:0.22em;color:var(--accent);text-transform:uppercase;margin-bottom:1.5rem;position:relative;z-index:1;}
+.search-title{font-family:var(--font-display);font-size:clamp(2.4rem,5vw,3.8rem);text-align:center;line-height:1.18;margin-bottom:0.6rem;position:relative;z-index:1;color:var(--text);font-weight:normal;}
+.search-title em{color:var(--accent);font-style:italic;}
+.search-subtitle{font-size:14px;color:var(--muted);text-align:center;margin-bottom:2.5rem;line-height:1.7;max-width:400px;position:relative;z-index:1;}
+.search-box{width:100%;max-width:540px;display:flex;border:1.5px solid var(--border2);border-radius:6px;overflow:hidden;background:var(--surface);transition:border-color 0.2s,box-shadow 0.2s;position:relative;z-index:1;box-shadow:0 2px 12px rgba(0,0,0,0.07);}
+.search-box:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px rgba(139,105,20,0.1),0 2px 12px rgba(0,0,0,0.07);}
+.search-box input{flex:1;background:transparent;border:none;outline:none;padding:14px 18px;font-family:var(--font-body);font-size:15px;color:var(--text);}
+.search-box input::placeholder{color:#b0a89e;}
+.search-box button{background:var(--text);border:none;padding:14px 24px;font-family:var(--font-mono);font-size:11px;font-weight:500;letter-spacing:0.1em;color:#fff;cursor:pointer;text-transform:uppercase;transition:background 0.15s;white-space:nowrap;}
+.search-box button:hover{background:#333;}
+
+#loading-screen{display:none;min-height:100vh;align-items:center;justify-content:center;flex-direction:column;gap:1.5rem;background:var(--bg);}
+.loading-label{font-family:var(--font-mono);font-size:10px;color:var(--accent);letter-spacing:0.22em;text-transform:uppercase;}
+.loading-company{font-family:var(--font-display);font-size:1.9rem;color:var(--text);font-weight:normal;}
+.loading-sub{font-family:var(--font-mono);font-size:11px;color:var(--muted);margin-top:-0.5rem;}
+.loading-bar{width:200px;height:2px;background:var(--border2);border-radius:2px;overflow:hidden;}
+.loading-fill{height:100%;width:0%;background:var(--accent);animation:loadfill 90s linear forwards;}
+@keyframes loadfill{0%{width:0%;}80%{width:85%;}100%{width:90%;}}
+
+#report-screen{display:none;background:var(--bg);}
+.report-header{border-bottom:1.5px solid var(--border2);padding:0 2rem;display:flex;align-items:center;height:56px;position:sticky;top:0;gap:1.2rem;background:rgba(245,244,240,0.97);backdrop-filter:blur(10px);z-index:100;box-shadow:0 1px 0 var(--border);}
+.header-brand{font-family:var(--font-mono);font-size:10px;letter-spacing:0.2em;color:var(--accent);text-transform:uppercase;white-space:nowrap;}
+.header-divider{width:1px;height:20px;background:var(--border2);flex-shrink:0;}
+.header-company{font-family:var(--font-display);font-size:1.05rem;color:var(--text);font-weight:normal;}
+.header-meta{font-family:var(--font-mono);font-size:10px;color:var(--muted);white-space:nowrap;margin-left:auto;}
+.new-search-btn{background:transparent;border:1.5px solid var(--border2);color:var(--muted);padding:6px 14px;border-radius:4px;font-family:var(--font-mono);font-size:10px;cursor:pointer;letter-spacing:0.08em;transition:all 0.15s;white-space:nowrap;}
+.new-search-btn:hover{border-color:var(--accent);color:var(--accent);}
+.report-body{padding:2rem;max-width:1200px;margin:0 auto;}
+
+/* OVERVIEW */
+.overview-card{background:var(--surface);border:1.5px solid var(--border2);border-radius:10px;padding:1.5rem 2rem;margin-bottom:3rem;box-shadow:0 1px 4px rgba(0,0,0,0.04);}
+.overview-name{font-family:var(--font-display);font-size:1.5rem;color:var(--text);font-weight:normal;margin-bottom:4px;}
+.overview-industry{font-family:var(--font-mono);font-size:10px;color:var(--accent);letter-spacing:0.15em;text-transform:uppercase;}
+.overview-meta-label{font-family:var(--font-mono);font-size:9px;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);margin-bottom:3px;}
+.overview-meta-value{font-size:13px;font-weight:600;color:var(--text);}
+.overview-description{font-size:13px;color:var(--muted);line-height:1.7;margin-bottom:1.2rem;}
+.overview-products{display:flex;flex-wrap:wrap;gap:6px;}
+.overview-tag{font-family:var(--font-mono);font-size:9px;letter-spacing:0.08em;text-transform:uppercase;padding:3px 10px;border-radius:3px;background:var(--accent2-light);color:var(--accent2);border:1px solid rgba(45,95,166,0.15);}
+
+/* SECTIONS */
+.section{margin-bottom:3rem;}
+.section-header{display:flex;align-items:baseline;gap:0.8rem;margin-bottom:1.5rem;padding-bottom:0.75rem;border-bottom:1.5px solid var(--border2);}
+.section-num{font-family:var(--font-mono);font-size:10px;color:var(--accent);letter-spacing:0.15em;}
+.section-title{font-family:var(--font-display);font-size:1.35rem;color:var(--text);font-weight:normal;}
+.section-count{font-family:var(--font-mono);font-size:10px;color:var(--muted);margin-left:auto;}
+
+/* ENTITY MAP */
+.entity-map{display:flex;flex-direction:column;align-items:center;gap:1.5rem;}
+.entity-center{background:var(--accent-light);border:1.5px solid var(--accent);border-radius:8px;padding:14px 36px;text-align:center;box-shadow:0 2px 8px rgba(139,105,20,0.1);}
+.entity-center-name{font-family:var(--font-display);font-size:1.2rem;color:var(--accent);font-weight:normal;}
+.entity-center-label{font-family:var(--font-mono);font-size:9px;color:var(--accent);letter-spacing:0.15em;text-transform:uppercase;margin-top:3px;opacity:0.7;}
+.entity-connector{width:1.5px;height:24px;background:var(--border2);}
+.entity-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:1rem;width:100%;}
+.entity-card{background:var(--surface);border:1.5px solid var(--border);border-radius:8px;padding:14px 16px;transition:border-color 0.15s,box-shadow 0.15s;box-shadow:0 1px 4px rgba(0,0,0,0.04);}
+.entity-card:hover{border-color:var(--border2);box-shadow:0 3px 12px rgba(0,0,0,0.08);}
+.entity-card.flagged{border-color:var(--red-border);background:var(--red-bg);}
+.entity-card-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+.entity-type-badge{font-family:var(--font-mono);font-size:9px;letter-spacing:0.1em;text-transform:uppercase;padding:3px 8px;border-radius:3px;background:var(--accent2-light);color:var(--accent2);border:1px solid rgba(45,95,166,0.18);}
+.entity-flag-label{font-family:var(--font-mono);font-size:9px;color:var(--red);letter-spacing:0.05em;}
+.entity-name{font-size:13px;font-weight:600;color:var(--text);margin-bottom:5px;line-height:1.4;}
+.entity-rel{font-size:12px;color:var(--muted);line-height:1.6;}
+.entity-flag-detail{margin-top:8px;padding:7px 10px;background:#fce8e6;border:1px solid var(--red-border);border-radius:4px;font-size:11px;color:var(--red);line-height:1.5;}
+
+/* ORG CHART */
+.org-chart{display:flex;flex-direction:column;align-items:center;}
+.org-company-node{background:var(--accent-light);border:1.5px solid var(--accent);border-radius:8px;padding:12px 32px;font-family:var(--font-display);font-size:1.05rem;color:var(--accent);font-weight:normal;box-shadow:0 2px 8px rgba(139,105,20,0.08);}
+.org-line-down{width:1.5px;height:28px;background:var(--border2);}
+.org-people-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(224px,1fr));gap:1rem;width:100%;}
+.person-card{background:var(--surface);border-radius:8px;padding:14px 16px;border-left:3px solid var(--border2);box-shadow:0 1px 4px rgba(0,0,0,0.04);transition:box-shadow 0.15s;}
+.person-card:hover{box-shadow:0 3px 12px rgba(0,0,0,0.08);}
+.person-card.negative{border-left-color:var(--red);background:linear-gradient(135deg,var(--red-bg) 0%,var(--surface) 60%);}
+.person-card.positive{border-left-color:var(--green);background:linear-gradient(135deg,var(--green-bg) 0%,var(--surface) 60%);}
+.person-top{display:flex;align-items:flex-start;gap:9px;}
+.s-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;margin-top:5px;}
+.s-dot.negative{background:var(--red);}
+.s-dot.positive{background:var(--green);}
+.s-dot.neutral{background:#c5bfb9;}
+.person-name{font-size:14px;font-weight:600;color:var(--text);margin-bottom:2px;line-height:1.3;}
+.person-role-tag{font-family:var(--font-mono);font-size:9px;color:var(--accent);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:9px;}
+.person-row{display:flex;align-items:flex-start;gap:6px;margin-bottom:4px;}
+.person-label{font-family:var(--font-mono);font-size:9px;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);min-width:58px;padding-top:1px;flex-shrink:0;}
+.person-val{color:var(--text);font-size:12px;line-height:1.4;}
+.person-detail{margin-top:9px;font-size:12px;color:var(--muted);line-height:1.6;border-top:1px solid var(--border);padding-top:9px;}
+
+/* TABLES */
+.table-wrap{overflow-x:auto;border:1.5px solid var(--border2);border-radius:8px;background:var(--surface);box-shadow:0 1px 4px rgba(0,0,0,0.04);}
+table{width:100%;border-collapse:collapse;}
+thead tr{background:var(--surface2);border-bottom:1.5px solid var(--border2);}
+th{padding:10px 14px;text-align:left;font-family:var(--font-mono);font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);font-weight:500;white-space:nowrap;}
+td{padding:11px 14px;vertical-align:top;border-bottom:1px solid var(--border);line-height:1.6;color:var(--text);font-size:13px;}
+tbody tr:last-child td{border-bottom:none;}
+tbody tr:hover{background:#fafaf7;}
+tbody tr.row-negative{box-shadow:inset 3px 0 0 var(--red);}
+tbody tr.row-positive{box-shadow:inset 3px 0 0 var(--green);}
+.tier-badge{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:3px;font-family:var(--font-mono);font-size:10px;font-weight:600;flex-shrink:0;}
+.tier-1{background:var(--green-bg);color:var(--green);border:1px solid var(--green-border);}
+.tier-2{background:var(--accent-light);color:var(--accent);border:1px solid rgba(139,105,20,0.22);}
+.tier-3{background:var(--surface2);color:var(--muted);border:1px solid var(--border2);}
+.source-cell{display:flex;align-items:flex-start;gap:7px;}
+.source-name{color:var(--accent2);font-size:12px;line-height:1.5;}
+.date-cell{font-family:var(--font-mono);font-size:11px;color:var(--muted);white-space:nowrap;}
+.cat-badge{display:inline-block;padding:3px 8px;border-radius:3px;font-family:var(--font-mono);font-size:9px;letter-spacing:0.08em;text-transform:uppercase;background:var(--accent2-light);color:var(--accent2);border:1px solid rgba(45,95,166,0.15);white-space:nowrap;}
+.entity-cell{font-weight:600;font-size:12px;color:var(--text);}
+
+/* Q&A */
+.qa-input-wrap{display:flex;border:1.5px solid var(--border2);border-radius:6px;overflow:hidden;background:var(--surface);transition:border-color 0.2s,box-shadow 0.2s;box-shadow:0 1px 4px rgba(0,0,0,0.04);}
+.qa-input-wrap:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px rgba(139,105,20,0.1);}
+.qa-input-wrap input{flex:1;background:transparent;border:none;outline:none;padding:12px 16px;font-family:var(--font-body);font-size:14px;color:var(--text);}
+.qa-input-wrap input::placeholder{color:#b0a89e;}
+.qa-input-wrap button{background:var(--text);border:none;padding:12px 20px;font-family:var(--font-mono);font-size:11px;letter-spacing:0.1em;color:#fff;cursor:pointer;text-transform:uppercase;transition:background 0.15s;white-space:nowrap;}
+.qa-input-wrap button:hover{background:#333;}
+.qa-input-wrap button:disabled{background:#aaa;cursor:not-allowed;}
+.qa-list{margin-top:1.5rem;display:flex;flex-direction:column;gap:1rem;}
+.qa-item{background:var(--surface);border:1.5px solid var(--border);border-radius:8px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,0.04);}
+.qa-question{padding:12px 16px;background:var(--accent-light);border-bottom:1px solid rgba(139,105,20,0.15);font-size:13px;font-weight:600;color:var(--accent);}
+.qa-answer{padding:14px 16px;font-size:13px;color:var(--text);line-height:1.7;}
+.qa-sources{padding:10px 16px;background:var(--surface2);border-top:1px solid var(--border);display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
+.qa-source-label{font-family:var(--font-mono);font-size:9px;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);margin-right:4px;}
+.qa-source-tag{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--accent2);}
+.qa-loading{padding:14px 16px;font-size:13px;color:var(--muted);font-style:italic;}
+
+.fade-in{animation:fadeIn 0.45s ease both;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+
+@media print{
+  .report-header{display:none!important;}
+  #search-screen,#loading-screen{display:none!important;}
+  #report-screen{display:block!important;}
+  .report-body{padding:1rem;max-width:100%;}
+  .section,.overview-card{break-inside:avoid;margin-bottom:2rem;}
+  .entity-card,.person-card,.qa-item{break-inside:avoid;}
+  .table-wrap{overflow:visible;}
+  body{background:#fff;font-size:11px;}
+  .fade-in{animation:none;}
+  .qa-input-wrap{display:none!important;}
+}
+</style>
+</head>
+<body>
+
+<div id="search-screen">
+  <div class="search-eyebrow">Credit Intelligence Platform</div>
+  <h1 class="search-title">Due Diligence,<br><em>Illuminated</em></h1>
+  <p class="search-subtitle">Qualitative risk intelligence on any company — entities, leadership, regulatory and market signals.</p>
+  <div class="search-box">
+    <input type="text" id="search-input" placeholder="Enter company name..."/>
+    <button onclick="startSearch()">Analyse &rarr;</button>
+  </div>
+</div>
+
+<div id="loading-screen">
+  <div class="loading-label">Running intelligence agents</div>
+  <div class="loading-company" id="loading-company-name"></div>
+  <div class="loading-sub">This may take 2&ndash;5 minutes</div>
+  <div class="loading-bar"><div class="loading-fill" id="loading-fill"></div></div>
+</div>
+
+<div id="report-screen">
+  <div class="report-header">
+    <div class="header-brand">Due Diligence</div>
+    <div class="header-divider"></div>
+    <div class="header-company" id="header-company"></div>
+    <div class="header-meta" id="header-meta"></div>
+    <button class="new-search-btn" onclick="exportPDF()">Export PDF</button>
+    <button class="new-search-btn" onclick="resetSearch()">&larr; New search</button>
+  </div>
+  <div class="report-body" id="report-body"></div>
+</div>
+
+<script>
+const BACKEND = "";
+let currentCompany = "";
+
+function sc(s){return(s||'neutral').toLowerCase();}
+
+function renderOverview(ov){
+  if(!ov||!ov.legal_name) return '';
+  const tags=(ov.products_services||[]).map(p=>`<span class="overview-tag">${p}</span>`).join('');
+  return `
+  <div class="overview-card fade-in">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:1.5rem;margin-bottom:1rem;flex-wrap:wrap;">
+      <div>
+        <div class="overview-name">${ov.legal_name}</div>
+        <div class="overview-industry">${ov.industry||''}</div>
+      </div>
+      <div style="display:flex;gap:2.5rem;flex-wrap:wrap;">
+        <div>
+          <div class="overview-meta-label">Founded</div>
+          <div class="overview-meta-value">${ov.founded||'—'}</div>
+        </div>
+        <div>
+          <div class="overview-meta-label">Headquarters</div>
+          <div class="overview-meta-value">${ov.headquarters||'—'}</div>
+        </div>
+      </div>
+    </div>
+    ${ov.size?`<div style="margin-bottom:1rem;padding-bottom:1rem;border-bottom:1px solid var(--border);">
+      <div class="overview-meta-label">Size &amp; Scale</div>
+      <div style="font-size:13px;color:var(--muted);margin-top:4px;line-height:1.6;">${ov.size}</div>
+    </div>`:''}
+    <div class="overview-description">${ov.description||''}</div>
+    ${tags?`<div class="overview-products" style="margin-top:1rem;">${tags}</div>`:''}
+  </div>`;}
+
+function entityMap(data){
+  const ents=data.entity_map.related_entities;
+  return `<div class="entity-map">
+    <div class="entity-center">
+      <div class="entity-center-name">${data.main_entity}</div>
+      <div class="entity-center-label">Primary entity</div>
+    </div>
+    <div class="entity-connector"></div>
+    <div class="entity-grid">
+      ${ents.map(e=>`
+        <div class="entity-card ${e.flag?'flagged':''}">
+          <div class="entity-card-top">
+            <span class="entity-type-badge">${e.type}</span>
+            ${e.flag?'<span class="entity-flag-label">&#9888; Flagged</span>':''}
+          </div>
+          <div class="entity-name">${e.name}</div>
+          <div class="entity-rel">${e.relationship}</div>
+          ${e.flag?`<div class="entity-flag-detail">${e.flag}</div>`:''}
+        </div>`).join('')}
+    </div>
+  </div>`;}
+
+function leadership(data,findings){
+  return `<div class="org-chart">
+    <div class="org-company-node">${data.main_entity}</div>
+    <div class="org-line-down"></div>
+    <div class="org-people-grid">
+      ${findings.map(f=>`
+        <div class="person-card ${sc(f.sentiment)}">
+          <div class="person-top">
+            <div class="s-dot ${sc(f.sentiment)}"></div>
+            <div style="flex:1;min-width:0;">
+              <div class="person-name">${f.person}</div>
+              <div class="person-role-tag">${f.role}</div>
+              <div class="person-row"><span class="person-label">Position</span><span class="person-val">${f.current_position}</span></div>
+              <div class="person-row"><span class="person-label">Company</span><span class="person-val">${f.current_company}</span></div>
+              <div class="person-detail">${f.detail}</div>
+            </div>
+          </div>
+        </div>`).join('')}
+    </div>
+  </div>`;}
+
+function newsTable(findings){
+  return `<div class="table-wrap"><table>
+    <thead><tr>
+      <th style="width:110px">Date</th>
+      <th style="width:180px">Source (Tier)</th>
+      <th style="width:165px">Entity involved</th>
+      <th>Details</th>
+    </tr></thead>
+    <tbody>
+      ${findings.map(f=>`
+        <tr class="row-${sc(f.sentiment)}">
+          <td class="date-cell">${f.date}</td>
+          <td><div class="source-cell"><span class="tier-badge tier-${f.tier_score}">${f.tier_score}</span><span class="source-name">${f.source}</span></div></td>
+          <td class="entity-cell">${f.entity_involved||'&mdash;'}</td>
+          <td>${f.detail}</td>
+        </tr>`).join('')}
+    </tbody>
+  </table></div>`;}
+
+function marketTable(findings){
+  return `<div class="table-wrap"><table>
+    <thead><tr>
+      <th style="width:110px">Date</th>
+      <th style="width:180px">Source (Tier)</th>
+      <th style="width:155px">Category</th>
+      <th>Details</th>
+    </tr></thead>
+    <tbody>
+      ${findings.map(f=>`
+        <tr class="row-${sc(f.sentiment)}">
+          <td class="date-cell">${f.date}</td>
+          <td><div class="source-cell"><span class="tier-badge tier-${f.tier_score}">${f.tier_score}</span><span class="source-name">${f.source}</span></div></td>
+          <td><span class="cat-badge">${f.category}</span></td>
+          <td>${f.detail}</td>
+        </tr>`).join('')}
+    </tbody>
+  </table></div>`;}
+
+function renderQA(){
+  return `
+  <div class="section fade-in" style="animation-delay:0.4s">
+    <div class="section-header">
+      <span class="section-num">05</span>
+      <span class="section-title">Ask a Question</span>
+    </div>
+    <div class="qa-input-wrap">
+      <input type="text" id="qa-input" placeholder="Ask anything about this company..."/>
+      <button id="qa-btn" onclick="submitQuestion()">Ask &rarr;</button>
+    </div>
+    <div class="qa-list" id="qa-list"></div>
+  </div>`;}
+
+function renderReport(data){
+  currentCompany=data.company;
+  const fl=data.reports.leadership.findings;
+  const fn=data.reports.news.findings;
+  const fm=data.reports.market.findings;
+  const ov=data.overview&&data.overview[0]?data.overview[0]:null;
+
+  document.getElementById('header-company').textContent=data.main_entity;
+  document.getElementById('header-meta').textContent=`Generated ${data.generated_at} · ${data.elapsed_seconds}s`;
+
+  document.getElementById('report-body').innerHTML=`
+    ${renderOverview(ov)}
+    <div class="section fade-in" style="animation-delay:0.05s">
+      <div class="section-header"><span class="section-num">01</span><span class="section-title">Entity Map</span><span class="section-count">${data.entity_map.related_entities.length} entities &middot; ${data.entity_map.related_entities.filter(e=>e.flag).length} flagged</span></div>
+      ${entityMap(data)}
+    </div>
+    <div class="section fade-in" style="animation-delay:0.15s">
+      <div class="section-header"><span class="section-num">02</span><span class="section-title">Leadership &amp; Key People</span><span class="section-count">${fl.length} people &middot; ${fl.filter(f=>f.sentiment==='Negative').length} negative signals</span></div>
+      ${leadership(data,fl)}
+    </div>
+    <div class="section fade-in" style="animation-delay:0.25s">
+      <div class="section-header"><span class="section-num">03</span><span class="section-title">News, Regulatory &amp; Governance</span><span class="section-count">${fn.length} findings &middot; ${fn.filter(f=>f.sentiment==='Negative').length} negative</span></div>
+      ${newsTable(fn)}
+    </div>
+    <div class="section fade-in" style="animation-delay:0.35s">
+      <div class="section-header"><span class="section-num">04</span><span class="section-title">Market &amp; Competitive</span><span class="section-count">${fm.length} findings &middot; ${fm.filter(f=>f.sentiment==='Negative').length} negative</span></div>
+      ${marketTable(fm)}
+    </div>
+    ${renderQA()}`;
+
+  document.getElementById('search-screen').style.display='none';
+  document.getElementById('loading-screen').style.display='none';
+  document.getElementById('report-screen').style.display='block';
+  window.scrollTo(0,0);
+
+  document.getElementById('qa-input').addEventListener('keydown',e=>{
+    if(e.key==='Enter') submitQuestion();
+  });
+}
+
+function submitQuestion(){
+  const input=document.getElementById('qa-input');
+  const btn=document.getElementById('qa-btn');
+  const list=document.getElementById('qa-list');
+  const question=input.value.trim();
+  if(!question) return;
+
+  input.value='';
+  btn.disabled=true;
+  btn.textContent='Asking...';
+
+  const item=document.createElement('div');
+  item.className='qa-item fade-in';
+  item.innerHTML=`
+    <div class="qa-question">${question}</div>
+    <div class="qa-loading">Searching for an answer...</div>`;
+  list.appendChild(item);
+  item.scrollIntoView({behavior:'smooth',block:'nearest'});
+
+  fetch(BACKEND+'/ask',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({company_name:currentCompany,question:question})
+  })
+  .then(r=>r.json())
+  .then(data=>{
+    const sourcesHtml=data.sources&&data.sources.length>0
+      ?`<div class="qa-sources">
+          <span class="qa-source-label">Sources</span>
+          ${data.sources.map(s=>`
+            <span class="qa-source-tag">
+              <span class="tier-badge tier-${s.tier_score}" style="width:16px;height:16px;font-size:9px">${s.tier_score}</span>
+              ${s.name}${s.date&&s.date!=='date not found'?' · '+s.date:''}
+            </span>`).join('')}
+        </div>`
+      :'';
+    item.innerHTML=`
+      <div class="qa-question">${question}</div>
+      <div class="qa-answer">${data.answer}</div>
+      ${sourcesHtml}`;
+  })
+  .catch(()=>{
+    item.innerHTML=`
+      <div class="qa-question">${question}</div>
+      <div class="qa-answer" style="color:var(--red)">Could not get an answer. Please try again.</div>`;
+  })
+  .finally(()=>{
+    btn.disabled=false;
+    btn.textContent='Ask →';
+  });
+}
+
+function showLoading(name){
+  document.getElementById('search-screen').style.display='none';
+  document.getElementById('loading-screen').style.display='flex';
+  document.getElementById('loading-company-name').textContent=name;
+  const fill=document.getElementById('loading-fill');
+  fill.style.animation='none';
+  fill.offsetHeight;
+  fill.style.animation='loadfill 90s linear forwards';
+
+  fetch(BACKEND+'/run',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({company_name:name})
+  })
+  .then(r=>{if(!r.ok)throw new Error('Server error '+r.status);return r.json();})
+  .then(data=>renderReport(data))
+  .catch(err=>{
+    document.getElementById('loading-screen').style.display='none';
+    document.getElementById('search-screen').style.display='flex';
+    alert('Backend not reachable. Make sure the server is running on port 8000.');
+    console.error(err);
+  });
+}
+
+function startSearch(){
+  const v=document.getElementById('search-input').value.trim();
+  if(v) showLoading(v);
+}
+
+function resetSearch(){
+  document.getElementById('report-screen').style.display='none';
+  document.getElementById('loading-screen').style.display='none';
+  document.getElementById('search-screen').style.display='flex';
+  document.getElementById('search-input').value='';
+}
+
+function exportPDF(){
+  const company=document.getElementById('header-company').textContent;
+  document.title='Due Diligence — '+company;
+  window.print();
+  document.title='Due Diligence Dashboard';
+}
+
+document.getElementById('search-input').addEventListener('keydown',e=>{
+  if(e.key==='Enter') startSearch();
+});
+</script>
+</body>
+</html>

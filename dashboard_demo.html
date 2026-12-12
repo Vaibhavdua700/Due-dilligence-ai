@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Due Diligence Dashboard - Demo</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#f5f4f0;--surface:#ffffff;--surface2:#eeece7;
+  --border:rgba(0,0,0,0.09);--border2:rgba(0,0,0,0.16);
+  --text:#1c1c1c;--muted:#7a7570;
+  --accent:#8b6914;--accent-light:#fdf3dc;
+  --accent2:#2d5fa6;--accent2-light:#e8f0fc;
+  --red:#b83025;--red-bg:#fef0ee;--red-border:rgba(184,48,37,0.2);
+  --green:#1a7045;--green-bg:#edf7f1;--green-border:rgba(26,112,69,0.2);
+  --font-display:Georgia,'Times New Roman',serif;
+  --font-body:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;
+  --font-mono:'SF Mono','Fira Code','Fira Mono','Roboto Mono',Menlo,monospace;
+}
+body{background:var(--bg);color:var(--text);font-family:var(--font-body);min-height:100vh;font-size:14px;line-height:1.5;}
+
+#search-screen{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem;position:relative;overflow:hidden;}
+#search-screen::before{content:'';position:absolute;width:700px;height:700px;border-radius:50%;background:radial-gradient(circle,rgba(139,105,20,0.07) 0%,transparent 70%);top:40%;left:50%;transform:translate(-50%,-50%);pointer-events:none;}
+#search-screen::after{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,transparent,transparent 39px,rgba(0,0,0,0.025) 39px,rgba(0,0,0,0.025) 40px),repeating-linear-gradient(90deg,transparent,transparent 39px,rgba(0,0,0,0.025) 39px,rgba(0,0,0,0.025) 40px);}
+.search-eyebrow{font-family:var(--font-mono);font-size:10px;letter-spacing:0.22em;color:var(--accent);text-transform:uppercase;margin-bottom:1.5rem;position:relative;z-index:1;}
+.search-title{font-family:var(--font-display);font-size:clamp(2.4rem,5vw,3.8rem);text-align:center;line-height:1.18;margin-bottom:0.6rem;position:relative;z-index:1;font-weight:normal;}
+.search-title em{color:var(--accent);font-style:italic;}
+.search-subtitle{font-size:14px;color:var(--muted);text-align:center;margin-bottom:2.5rem;line-height:1.7;max-width:400px;position:relative;z-index:1;}
+.search-box{width:100%;max-width:540px;display:flex;border:1.5px solid var(--border2);border-radius:6px;overflow:hidden;background:var(--surface);transition:border-color 0.2s,box-shadow 0.2s;position:relative;z-index:1;box-shadow:0 2px 12px rgba(0,0,0,0.07);}
+.search-box:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px rgba(139,105,20,0.1),0 2px 12px rgba(0,0,0,0.07);}
+.search-box input{flex:1;background:transparent;border:none;outline:none;padding:14px 18px;font-family:var(--font-body);font-size:15px;color:var(--text);}
+.search-box input::placeholder{color:#b0a89e;}
+.search-box button{background:var(--text);border:none;padding:14px 24px;font-family:var(--font-mono);font-size:11px;font-weight:500;letter-spacing:0.1em;color:#fff;cursor:pointer;text-transform:uppercase;transition:background 0.15s;white-space:nowrap;}
+.search-box button:hover{background:#333;}
+.search-hint{margin-top:1rem;font-size:12px;color:var(--muted);font-family:var(--font-mono);position:relative;z-index:1;}
+.search-hint span{color:var(--accent2);cursor:pointer;text-decoration:underline;text-underline-offset:3px;}
+
+#loading-screen{display:none;min-height:100vh;align-items:center;justify-content:center;flex-direction:column;gap:1.5rem;background:var(--bg);}
+.loading-label{font-family:var(--font-mono);font-size:10px;color:var(--accent);letter-spacing:0.22em;text-transform:uppercase;}
+.loading-company{font-family:var(--font-display);font-size:1.9rem;color:var(--text);font-weight:normal;}
+.loading-bar{width:200px;height:2px;background:var(--border2);border-radius:2px;overflow:hidden;}
+.loading-fill{height:100%;width:0%;background:var(--accent);animation:loadfill 2s ease-in-out forwards;}
+@keyframes loadfill{to{width:100%;}}
+
+#report-screen{display:none;background:var(--bg);}
+.report-header{border-bottom:1.5px solid var(--border2);padding:0 2rem;display:flex;align-items:center;height:56px;position:sticky;top:0;gap:1.2rem;background:rgba(245,244,240,0.97);backdrop-filter:blur(10px);z-index:100;box-shadow:0 1px 0 var(--border);}
+.header-brand{font-family:var(--font-mono);font-size:10px;letter-spacing:0.2em;color:var(--accent);text-transform:uppercase;white-space:nowrap;}
+.header-divider{width:1px;height:20px;background:var(--border2);flex-shrink:0;}
+.header-company{font-family:var(--font-display);font-size:1.05rem;color:var(--text);font-weight:normal;}
+.demo-badge{font-family:var(--font-mono);font-size:9px;letter-spacing:0.12em;text-transform:uppercase;padding:3px 8px;border-radius:3px;background:var(--accent-light);color:var(--accent);border:1px solid rgba(139,105,20,0.25);}
+.header-meta{font-family:var(--font-mono);font-size:10px;color:var(--muted);white-space:nowrap;margin-left:auto;}
+.new-search-btn{background:transparent;border:1.5px solid var(--border2);color:var(--muted);padding:6px 14px;border-radius:4px;font-family:var(--font-mono);font-size:10px;cursor:pointer;letter-spacing:0.08em;transition:all 0.15s;white-space:nowrap;}
+.new-search-btn:hover{border-color:var(--accent);color:var(--accent);}
+.report-body{padding:2rem;max-width:1200px;margin:0 auto;}
+
+.overview-card{background:var(--surface);border:1.5px solid var(--border2);border-radius:10px;padding:1.5rem 2rem;margin-bottom:3rem;box-shadow:0 1px 4px rgba(0,0,0,0.04);}
+.overview-name{font-family:var(--font-display);font-size:1.5rem;color:var(--text);font-weight:normal;margin-bottom:4px;}
+.overview-industry{font-family:var(--font-mono);font-size:10px;color:var(--accent);letter-spacing:0.15em;text-transform:uppercase;}
+.overview-meta-label{font-family:var(--font-mono);font-size:9px;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);margin-bottom:3px;}
+.overview-meta-value{font-size:13px;font-weight:600;color:var(--text);line-height:1.5;}
+.overview-description{font-size:13px;color:var(--muted);line-height:1.7;margin-bottom:1.2rem;}
+.overview-products{display:flex;flex-wrap:wrap;gap:6px;}
+.overview-tag{font-family:var(--font-mono);font-size:9px;letter-spacing:0.08em;text-transform:uppercase;padding:3px 10px;border-radius:3px;background:var(--accent2-light);color:var(--accent2);border:1px solid rgba(45,95,166,0.15);}
+
+.section{margin-bottom:3rem;}
+.section-header{display:flex;align-items:baseline;gap:0.8rem;margin-bottom:1.5rem;padding-bottom:0.75rem;border-bottom:1.5px solid var(--border2);}
+.section-num{font-family:var(--font-mono);font-size:10px;color:var(--accent);letter-spacing:0.15em;}
+.section-title{font-family:var(--font-display);font-size:1.35rem;color:var(--text);font-weight:normal;}
+.section-count{font-family:var(--font-mono);font-size:10px;color:var(--muted);margin-left:auto;}
+
+.entity-map{display:flex;flex-direction:column;align-items:center;gap:1.5rem;}
+.entity-center{background:var(--accent-light);border:1.5px solid var(--accent);border-radius:8px;padding:14px 36px;text-align:center;box-shadow:0 2px 8px rgba(139,105,20,0.1);}
+.entity-center-name{font-family:var(--font-display);font-size:1.2rem;color:var(--accent);font-weight:normal;}
+.entity-center-label{font-family:var(--font-mono);font-size:9px;color:var(--accent);letter-spacing:0.15em;text-transform:uppercase;margin-top:3px;opacity:0.7;}
+.entity-connector{width:1.5px;height:24px;background:var(--border2);}
+.entity-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:1rem;width:100%;}
+.entity-card{background:var(--surface);border:1.5px solid var(--border);border-radius:8px;padding:14px 16px;transition:border-color 0.15s,box-shadow 0.15s;box-shadow:0 1px 4px rgba(0,0,0,0.04);}
+.entity-card:hover{border-color:var(--border2);box-shadow:0 3px 12px rgba(0,0,0,0.08);}
+.entity-card.flagged{border-color:var(--red-border);background:var(--red-bg);}
+.entity-card-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+.entity-type-badge{font-family:var(--font-mono);font-size:9px;letter-spacing:0.1em;text-transform:uppercase;padding:3px 8px;border-radius:3px;background:var(--accent2-light);color:var(--accent2);border:1px solid rgba(45,95,166,0.18);}
+.entity-flag-label{font-family:var(--font-mono);font-size:9px;color:var(--red);letter-spacing:0.05em;}
+.entity-name{font-size:13px;font-weight:600;color:var(--text);margin-bottom:5px;line-height:1.4;}
+.entity-rel{font-size:12px;color:var(--muted);line-height:1.6;}
+.entity-flag-detail{margin-top:8px;padding:7px 10px;background:#fce8e6;border:1px solid var(--red-border);border-radius:4px;font-size:11px;color:var(--red);line-height:1.5;}
+
+.org-chart{display:flex;flex-direction:column;align-items:center;}
+.org-company-node{background:var(--accent-light);border:1.5px solid var(--accent);border-radius:8px;padding:12px 32px;font-family:var(--font-display);font-size:1.05rem;color:var(--accent);font-weight:normal;box-shadow:0 2px 8px rgba(139,105,20,0.08);}
+.org-line-down{width:1.5px;height:28px;background:var(--border2);}
+.org-people-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(224px,1fr));gap:1rem;width:100%;}
+.person-card{background:var(--surface);border-radius:8px;padding:14px 16px;border-left:3px solid var(--border2);box-shadow:0 1px 4px rgba(0,0,0,0.04);transition:box-shadow 0.15s;}
+.person-card:hover{box-shadow:0 3px 12px rgba(0,0,0,0.08);}
+.person-card.negative{border-left-color:var(--red);background:linear-gradient(135deg,var(--red-bg) 0%,var(--surface) 60%);}
+.person-card.positive{border-left-color:var(--green);background:linear-gradient(135deg,var(--green-bg) 0%,var(--surface) 60%);}
+.person-top{display:flex;align-items:flex-start;gap:9px;}
+.s-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;margin-top:5px;}
+.s-dot.negative{background:var(--red);}
+.s-dot.positive{background:var(--green);}
+.s-dot.neutral{background:#c5bfb9;}
+.person-name{font-size:14px;font-weight:600;color:var(--text);margin-bottom:2px;line-height:1.3;}
+.person-role-tag{font-family:var(--font-mono);font-size:9px;color:var(--accent);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:9px;}
+.person-row{display:flex;align-items:flex-start;gap:6px;margin-bottom:4px;}
+.person-label{font-family:var(--font-mono);font-size:9px;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);min-width:58px;padding-top:1px;flex-shrink:0;}
+.person-val{color:var(--text);font-size:12px;line-height:1.4;}
+.person-detail{margin-top:9px;font-size:12px;color:var(--muted);line-height:1.6;border-top:1px solid var(--border);padding-top:9px;}
+
+.table-wrap{overflow-x:auto;border:1.5px solid var(--border2);border-radius:8px;background:var(--surface);box-shadow:0 1px 4px rgba(0,0,0,0.04);}
+table{width:100%;border-collapse:collapse;}
+thead tr{background:var(--surface2);border-bottom:1.5px solid var(--border2);}
+th{padding:10px 14px;text-align:left;font-family:var(--font-mono);font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);font-weight:500;white-space:nowrap;}
+td{padding:11px 14px;vertical-align:top;border-bottom:1px solid var(--border);line-height:1.6;color:var(--text);font-size:13px;}
+tbody tr:last-child td{border-bottom:none;}
+tbody tr:hover{background:#fafaf7;}
+tbody tr.row-negative{box-shadow:inset 3px 0 0 var(--red);}
+tbody tr.row-positive{box-shadow:inset 3px 0 0 var(--green);}
+.tier-badge{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:3px;font-family:var(--font-mono);font-size:10px;font-weight:600;flex-shrink:0;}
+.tier-1{background:var(--green-bg);color:var(--green);border:1px solid var(--green-border);}
+.tier-2{background:var(--accent-light);color:var(--accent);border:1px solid rgba(139,105,20,0.22);}
+.tier-3{background:var(--surface2);color:var(--muted);border:1px solid var(--border2);}
+.source-cell{display:flex;align-items:flex-start;gap:7px;}
+.source-name{color:var(--accent2);font-size:12px;line-height:1.5;}
+.date-cell{font-family:var(--font-mono);font-size:11px;color:var(--muted);white-space:nowrap;}
+.cat-badge{display:inline-block;padding:3px 8px;border-radius:3px;font-family:var(--font-mono);font-size:9px;letter-spacing:0.08em;text-transform:uppercase;background:var(--accent2-light);color:var(--accent2);border:1px solid rgba(45,95,166,0.15);white-space:nowrap;}
+.entity-cell{font-weight:600;font-size:12px;color:var(--text);}
+
+.fade-in{animation:fadeIn 0.45s ease both;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+
+@media print{
+  .report-header{display:none!important;}
+  #search-screen,#loading-screen{display:none!important;}
+  #report-screen{display:block!important;}
+  .report-body{padding:1rem;max-width:100%;}
+  .section{break-inside:avoid;margin-bottom:2rem;}
+  .entity-card,.person-card{break-inside:avoid;}
+  .table-wrap{overflow:visible;}
+  body{background:#fff;font-size:11px;}
+  .fade-in{animation:none;}
+}
+</style>
+</head>
+<body>
+
+<div id="search-screen">
+  <div class="search-eyebrow">Credit Intelligence Platform</div>
+  <h1 class="search-title">Due Diligence,<br><em>Illuminated</em></h1>
+  <p class="search-subtitle">Qualitative risk intelligence on any company — entities, leadership, regulatory and market signals.</p>
+  <div class="search-box">
+    <input type="text" id="search-input" placeholder="Enter company name..."/>
+    <button onclick="startSearch()">Analyse &rarr;</button>
+  </div>
+  <p class="search-hint">Demo mode &mdash; any search loads the sample report for <span onclick="startSearch(&quot;Byju's&quot;)">Byju's</span></p>
+</div>
+
+<div id="loading-screen">
+  <div class="loading-label">Running intelligence agents</div>
+  <div class="loading-company" id="loading-company-name"></div>
+  <div class="loading-bar"><div class="loading-fill"></div></div>
+</div>
+
+<div id="report-screen">
+  <div class="report-header">
+    <div class="header-brand">Due Diligence</div>
+    <div class="header-divider"></div>
+    <div class="header-company" id="header-company"></div>
+    <span class="demo-badge">Sample data</span>
+    <div class="header-meta" id="header-meta"></div>
+    <button class="new-search-btn" onclick="exportPDF()">Export PDF</button>
+    <button class="new-search-btn" onclick="resetSearch()">&larr; New search</button>
+  </div>
+  <div class="report-body" id="report-body"></div>
+</div>
+
+<script>
+const DATA = {"company":"Byju's","main_entity":"BYJU'S","generated_at":"2026-05-13 17:43:28","elapsed_seconds":75.3,
+"overview":[{"legal_name":"Think & Learn Pvt. Ltd. (BYJU'S)","founded":"2011","headquarters":"Bengaluru, India","industry":"Education Technology","description":"BYJU'S is an Indian education technology company offering online learning programs and test preparation. It expanded rapidly through a series of acquisitions in India and overseas between 2020 and 2022, and has since faced insolvency proceedings and multiple legal disputes.","products_services":["Online learning app","Test preparation (NEET, JEE)","Tuition centres","Coding for kids","Upskilling platform"],"size":"Sample overview entry added for demo purposes"}],
+"entity_map":{"main_entity":"BYJU'S","related_entities":[{"name":"Think and Learn Pvt. Ltd","type":"Parent Company","relationship":"Think and Learn Pvt. Ltd is the parent company of BYJU'S, founded by Byju Raveendran and associates in 2011."},{"name":"Osmo","type":"Subsidiary","relationship":"Osmo is a subsidiary acquired by BYJU'S, specializing in educational games for children."},{"name":"TutorVista","type":"Subsidiary","relationship":"TutorVista was acquired by Think and Learn Pvt. Ltd from Pearson in 2017."},{"name":"WhiteHat Jr.","type":"Subsidiary","relationship":"WhiteHat Jr. is a subsidiary acquired by BYJU'S in 2020 for $300 million."},{"name":"LabInApp","type":"Acquisition","relationship":"LabInApp, a virtual labs simulation startup, was acquired by BYJU'S in September 2020."},{"name":"Scholr","type":"Acquisition","relationship":"Scholr, a Mumbai-based doubt clearing platform, was acquired by BYJU'S in February 2021."},{"name":"Aakash Educational Services Ltd.","type":"Acquisition","relationship":"BYJU'S acquired Aakash Educational Services in April 2021 for approximately $950 million."},{"name":"Great Learning","type":"Subsidiary","relationship":"Great Learning is an upskilling platform owned by BYJU'S, which acquired Superset in 2022."},{"name":"Superset","type":"Acquisition","relationship":"Superset, a campus recruitment platform, was acquired by BYJU'S-owned Great Learning in 2022."},{"name":"Epic!","type":"Acquisition","relationship":"Epic! is an American kids learning platform acquired by BYJU'S in July 2021 for $500 million."},{"name":"Toppr","type":"Acquisition","relationship":"Toppr, an after-school learning app, was acquired by BYJU'S in July 2021."},{"name":"Gradeup (BYJU'S Exam Prep)","type":"Acquisition","relationship":"Gradeup was acquired by BYJU'S in September 2021 and rebranded as BYJU'S Exam Prep."},{"name":"Tynker","type":"Acquisition","relationship":"Tynker, an American coding platform for kids, was acquired by BYJU'S in September 2021 for $200 million."},{"name":"GeoGebra","type":"Acquisition","relationship":"GeoGebra was acquired by BYJU'S in December 2021 in a deal valued at $100 million."},{"name":"Hello English","type":"Acquisition","relationship":"Hello English, an English language learning platform, was acquired by BYJU'S in March 2022."},{"name":"BYJU'S Alpha Inc.","type":"SPV","relationship":"US-based SPV set up by BYJU'S founder to raise $1.2 billion in 2021 for international operations.","flag":"Accused of fraudulent transfer of $533 million. Involved in bankruptcy proceedings and major legal disputes."},{"name":"Inspilearn LLC","type":"Subsidiary","relationship":"100% subsidiary of Think & Learn Pvt. Ltd based in Delaware, USA, which received transferred funds from BYJU'S Alpha."}]},
+"reports":{"leadership":{"findings":[
+{"person":"Byju Raveendran","role":"Founder, CEO","current_position":"CEO","current_company":"Byju's","detail":"Shareholders voted to remove him as CEO in February 2024 but he claimed the vote was invalid. Found guilty of fraud by a US court related to illegal fund transfers. Enforcement Directorate issued a lookout notice against him in February 2024.","source":"YourStory, Forbes, Economic Times","date":"2024-02-23","tier_score":2,"sentiment":"Negative"},
+{"person":"Divya Gokulnath","role":"Co-founder, Director","current_position":"Director","current_company":"Byju's","detail":"An FIR was registered against her and other founders for alleged cheating and fraud of Rs 46.90 crore. She disputes all claims made against her.","source":"India Today, Caalley","date":"date not found","tier_score":2,"sentiment":"Negative"},
+{"person":"Riju Raveendran","role":"Director","current_position":"Director","current_company":"Byju's","detail":"Found by a US Bankruptcy Court to have breached fiduciary duties and involved in fraudulent fund transfers from Byju's US subsidiary.","source":"Economic Times, YourStory","date":"date not found","tier_score":2,"sentiment":"Negative"},
+{"person":"Ajay Goel","role":"Chief Financial Officer","current_position":"Former CFO","current_company":"Vedanta","detail":"Joined as CFO in May 2023 and resigned after six months completing the FY22 audit. Returned to his previous employer Vedanta.","source":"NDTV, Economic Times","date":"2023-06-26","tier_score":3,"sentiment":"Neutral"},
+{"person":"G V Ravishankar","role":"Former Board Member","current_position":"Unknown","current_company":"unknown","detail":"Resigned from Byju's board in June 2023 along with other investor representatives, stating it was unrelated to audit issues.","source":"NDTV, YourStory","date":"2023-06","tier_score":3,"sentiment":"Neutral"},
+{"person":"Russell Dreisenstock","role":"Former Board Member","current_position":"Unknown","current_company":"unknown","detail":"Resigned from Byju's board in June 2023 as part of board reconstitution efforts.","source":"NDTV, YourStory","date":"2023-06","tier_score":3,"sentiment":"Neutral"},
+{"person":"Vivian Wu","role":"Former Board Member","current_position":"Unknown","current_company":"unknown","detail":"Resigned from Byju's board in June 2023. Resignation was unrelated to audit issues.","source":"NDTV, YourStory","date":"2023-06","tier_score":3,"sentiment":"Neutral"},
+{"person":"Pravin Prakash","role":"Chief People Officer","current_position":"Chief People Officer","current_company":"Byju's","detail":"Part of the core leadership team responsible for strategic direction and company culture.","source":"The Org","date":"date not found","tier_score":3,"sentiment":"Neutral"},
+{"person":"Anita Kishore","role":"Chief Strategy Officer","current_position":"Chief Strategy Officer","current_company":"Byju's","detail":"Serves as Chief Strategy Officer, contributing to the company's strategic vision and growth.","source":"The Org","date":"date not found","tier_score":3,"sentiment":"Neutral"},
+{"person":"Nitin Golani","role":"President (Finance), India CFO","current_position":"India CFO","current_company":"Byju's","detail":"Took on additional responsibilities as India CFO after Ajay Goel's resignation.","source":"Economic Times","date":"date not found","tier_score":3,"sentiment":"Neutral"},
+{"person":"Pradip Kanakia","role":"Senior Advisor (Finance)","current_position":"Senior Advisor","current_company":"Byju's","detail":"Appointed as senior advisor in finance following CFO Ajay Goel's departure.","source":"Economic Times","date":"date not found","tier_score":3,"sentiment":"Neutral"}]},
+"news":{"findings":[
+{"date":"June 2023","source":"Times of India, Forbes India, CNBC TV18","tier_score":1,"entity_involved":"G V Ravishankar, Russell Dreisenstock, Vivian Wu","detail":"Three key board members resigned over differences with founder Byju Raveendran within a short period, leaving only family members on the board.","sentiment":"Negative"},
+{"date":"June 2023","source":"Times of India, The Economic Times","tier_score":1,"entity_involved":"Byju's, Deloitte","detail":"Byju's delayed filing audited financial statements for FY21 by 18 months. FY22 results remained unfiled. Deloitte cited delays and unresolved audit issues as reasons for resignation.","sentiment":"Negative"},
+{"date":"June 2023","source":"Times of India, Fortune India","tier_score":1,"entity_involved":"Deloitte, BDO (MSKA & Associates)","detail":"Deloitte resigned as statutory auditor. BDO (MSKA & Associates) was appointed as replacement but later also resigned.","sentiment":"Negative"},
+{"date":"February 02, 2024","source":"The Hindu","tier_score":2,"entity_involved":"Byju's Alpha Inc","detail":"Byju's U.S. unit filed for Chapter 11 bankruptcy in Delaware, listing liabilities of $1B-$10B and assets of $500M-$1B, following default on a $1.2 billion term loan.","sentiment":"Negative"},
+{"date":"July 16, 2024","source":"The Hindu","tier_score":2,"entity_involved":"NCLT","detail":"NCLT started insolvency proceedings against Think & Learn Pvt Ltd over a default of approximately Rs 1.59 billion owed to the BCCI.","sentiment":"Negative"},
+{"date":"June 23, 2023","source":"Forbes India","tier_score":2,"entity_involved":"Byju's","detail":"Three board members resigned, leaving only the founder's family on the board, amid concerns about delayed financial filings and audit reports.","sentiment":"Negative"},
+{"date":"October 2023","source":"Economic Times CFO, India Today, TechCrunch","tier_score":2,"entity_involved":"Ajay Goel, Pradip Kanakia, Nitin Golani","detail":"CFO Ajay Goel resigned after six months. Pradip Kanakia appointed senior advisor and Nitin Golani given additional responsibility as India CFO.","sentiment":"Neutral"},
+{"date":"January 2024","source":"Times of India, Financial Express","tier_score":2,"entity_involved":"Ernst & Young (EY), Ajay Shah","detail":"Aakash Educational Services alleged conflict of interest against EY and partner Ajay Shah for advisory roles in transactions challenged by the Resolution Professional.","sentiment":"Neutral"},
+{"date":"2024","source":"FinCrimeExpert","tier_score":3,"entity_involved":"SEBI, Enforcement Directorate","detail":"SEBI and ED launched probes into Byju's financial dealings, including allegations of inflating revenue, non-compliance with accounting standards, and fund diversion.","sentiment":"Negative"},
+{"date":"2024","source":"FinCrimeExpert","tier_score":3,"entity_involved":"SEBI","detail":"SEBI found Byju's delayed filing financial reports, violated corporate governance norms, and failed to appoint independent directors.","sentiment":"Negative"},
+{"date":"2025","source":"US Courts documents","tier_score":3,"entity_involved":"Delaware Bankruptcy Court","detail":"Delaware bankruptcy court denied Byju Raveendran's motion to dismiss $533M fraud allegations and granted a default judgment with a $10,000-a-day penalty.","sentiment":"Negative"},
+{"date":"April 28, 2023","source":"TechCrunch","tier_score":3,"entity_involved":"Enforcement Directorate (ED)","detail":"India's anti-money laundering agency searched Byju's offices and seized incriminating documents and digital data under FEMA provisions.","sentiment":"Negative"},
+{"date":"date not found","source":"Rest of World","tier_score":3,"entity_involved":"Byju's Alpha Inc","detail":"Byju's Alpha allegedly transferred $533M in loan proceeds to Camshaft Capital Fund, run by an inexperienced individual whose business address was an IHOP restaurant.","sentiment":"Negative"},
+{"date":"date not found","source":"Economic Times","tier_score":3,"entity_involved":"Byju's","detail":"Byju's delayed FY22 financials showed revenue of Rs 5,014 crore with a loss of Rs 8,245 crore, indicating significant financial distress.","sentiment":"Negative"},
+{"date":"date not found","source":"Enforcement Directorate","tier_score":3,"entity_involved":"Think & Learn Pvt. Ltd., Byju Raveendran","detail":"The ED issued show cause notices for alleged FEMA violations amounting to Rs 9,362.35 crore.","sentiment":"Negative"},
+{"date":"date not found","source":"NDTV Profit","tier_score":3,"entity_involved":"Think & Learn Pvt. Ltd.","detail":"Byju's parent failed to deposit employees' provident fund contributions and was suspended by Google and Facebook for non-payment of advertising dues.","sentiment":"Negative"}]},
+"market":{"findings":[
+{"category":"Contract Win","detail":"Byju's partnered with NITI Aayog to provide free learning programs in 112 Aspirational Districts, including NEET and JEE test prep for 3,000 meritorious students.","source":"ETLegalWorld","date":"Sep 18, 2021","tier_score":2,"sentiment":"Positive"},
+{"category":"Market Expansion","detail":"Byju's acquired Epic! for $500M, Great Learning for $600M, Tynker for $200M, GeoGebra for $100M and others, expanding into overseas markets.","source":"Wikipedia, LinkedIn","date":"2021-2022","tier_score":3,"sentiment":"Positive"},
+{"category":"Competitive Position","detail":"Byju's reported annual revenue of Rs 5,300 crore as of March 31, 2022, ranking 3rd among 2,269 active competitors and 1st in total funding.","source":"Tracxn","date":"Mar 31, 2022","tier_score":3,"sentiment":"Positive"},
+{"category":"Competitive Position","detail":"Byju's was valued at $22 billion in October 2022, making it the world's most valuable edtech startup at that time.","source":"Statista, Wikipedia","date":"Oct 2022","tier_score":3,"sentiment":"Positive"},
+{"category":"Market Expansion","detail":"Byju's launched Future School in USA, UK, Australia, Brazil, Indonesia, and Mexico, focusing on active learning with coding and other subjects.","source":"TechCrunch, Wikipedia","date":"2021","tier_score":3,"sentiment":"Positive"},
+{"category":"Industry Context","detail":"Byju's faced financial mismanagement allegations, delayed audited results, debt disputes, layoffs of ~500 employees in 2024, and insolvency proceedings as of 2025.","source":"Wikipedia, NDTV Profit, Economic Times","date":"2023-2025","tier_score":3,"sentiment":"Negative"},
+{"category":"Competitive Position","detail":"In October 2024, Byju Raveendran publicly stated the company was worth zero, reflecting a collapse from its $22B peak valuation.","source":"Wikipedia","date":"Oct 2024","tier_score":3,"sentiment":"Negative"},
+{"category":"Industry Context","detail":"In November 2025, a US Bankruptcy Court ordered Byju Raveendran to pay $1.07 billion related to a $1.2 billion loan default, with allegations of fund diversion.","source":"District of Delaware Court documents","date":"Nov 20, 2025","tier_score":3,"sentiment":"Negative"},
+{"category":"Competitive Position","detail":"Sequoia, Prosus, and Chan Zuckerberg Initiative exited and Deloitte resigned as auditor in 2023, signalling a complete loss of institutional confidence.","source":"The Valuation School Weekly","date":"2023","tier_score":3,"sentiment":"Negative"},
+{"category":"Competitive Position","detail":"Byju's faces growing competition from Unacademy, Vedantu, and UpGrad, as well as traditional institutions gaining share post-pandemic.","source":"GRMI, Owler","date":"date not found","tier_score":3,"sentiment":"Neutral"},
+{"category":"Industry Context","detail":"Post-pandemic, Indian parents' preference for online education dropped from 48% to 26%, significantly impacting edtech demand.","source":"raysolute.com","date":"2022-2024","tier_score":3,"sentiment":"Negative"},
+{"category":"Industry Context","detail":"Byju's premium pricing limited growth in price-sensitive Indian markets, contributing to widening misalignment with core market needs.","source":"vciinstitute.com","date":"date not found","tier_score":3,"sentiment":"Negative"}]}}};
+
+function sc(s){return(s||'neutral').toLowerCase();}
+
+function renderOverview(ov){
+  if(!ov||!ov.legal_name) return '';
+  const tags=(ov.products_services||[]).map(p=>`<span class="overview-tag">${p}</span>`).join('');
+  return `
+  <div class="overview-card fade-in">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:1.5rem;margin-bottom:1rem;">
+      <div>
+        <div class="overview-name">${ov.legal_name}</div>
+        <div class="overview-industry">${ov.industry||''}</div>
+      </div>
+      <div style="display:flex;gap:2rem;flex-shrink:0;">
+        <div><div class="overview-meta-label">Founded</div><div class="overview-meta-value">${ov.founded||'—'}</div></div>
+        <div><div class="overview-meta-label">Headquarters</div><div class="overview-meta-value">${ov.headquarters||'—'}</div></div>
+      </div>
+    </div>
+    <div style="margin-bottom:1rem;padding-bottom:1rem;border-bottom:1px solid var(--border);">
+      <div class="overview-meta-label">Size</div>
+      <div style="font-size:13px;color:var(--muted);margin-top:3px;line-height:1.5;">${ov.size||'—'}</div>
+    </div>
+    <div class="overview-description">${ov.description||''}</div>
+    ${tags?`<div class="overview-products">${tags}</div>`:''}
+  </div>`;}
+
+function entityMap(data){
+  const ents=data.entity_map.related_entities;
+  return `<div class="entity-map">
+    <div class="entity-center"><div class="entity-center-name">${data.main_entity}</div><div class="entity-center-label">Primary entity</div></div>
+    <div class="entity-connector"></div>
+    <div class="entity-grid">${ents.map(e=>`
+      <div class="entity-card ${e.flag?'flagged':''}">
+        <div class="entity-card-top"><span class="entity-type-badge">${e.type}</span>${e.flag?'<span class="entity-flag-label">&#9888; Flagged</span>':''}</div>
+        <div class="entity-name">${e.name}</div>
+        <div class="entity-rel">${e.relationship}</div>
+        ${e.flag?`<div class="entity-flag-detail">${e.flag}</div>`:''}
+      </div>`).join('')}</div></div>`;}
+
+function leadership(data,findings){
+  return `<div class="org-chart">
+    <div class="org-company-node">${data.main_entity}</div>
+    <div class="org-line-down"></div>
+    <div class="org-people-grid">${findings.map(f=>`
+      <div class="person-card ${sc(f.sentiment)}"><div class="person-top">
+        <div class="s-dot ${sc(f.sentiment)}"></div>
+        <div style="flex:1;min-width:0;">
+          <div class="person-name">${f.person}</div>
+          <div class="person-role-tag">${f.role}</div>
+          <div class="person-row"><span class="person-label">Position</span><span class="person-val">${f.current_position}</span></div>
+          <div class="person-row"><span class="person-label">Company</span><span class="person-val">${f.current_company}</span></div>
+          <div class="person-detail">${f.detail}</div>
+        </div></div></div>`).join('')}</div></div>`;}
+
+function newsTable(findings){
+  return `<div class="table-wrap"><table>
+    <thead><tr><th style="width:110px">Date</th><th style="width:180px">Source (Tier)</th><th style="width:165px">Entity involved</th><th>Details</th></tr></thead>
+    <tbody>${findings.map(f=>`<tr class="row-${sc(f.sentiment)}">
+      <td class="date-cell">${f.date}</td>
+      <td><div class="source-cell"><span class="tier-badge tier-${f.tier_score}">${f.tier_score}</span><span class="source-name">${f.source}</span></div></td>
+      <td class="entity-cell">${f.entity_involved||'&mdash;'}</td>
+      <td>${f.detail}</td></tr>`).join('')}</tbody></table></div>`;}
+
+function marketTable(findings){
+  return `<div class="table-wrap"><table>
+    <thead><tr><th style="width:110px">Date</th><th style="width:180px">Source (Tier)</th><th style="width:155px">Category</th><th>Details</th></tr></thead>
+    <tbody>${findings.map(f=>`<tr class="row-${sc(f.sentiment)}">
+      <td class="date-cell">${f.date}</td>
+      <td><div class="source-cell"><span class="tier-badge tier-${f.tier_score}">${f.tier_score}</span><span class="source-name">${f.source}</span></div></td>
+      <td><span class="cat-badge">${f.category}</span></td>
+      <td>${f.detail}</td></tr>`).join('')}</tbody></table></div>`;}
+
+function renderReport(data){
+  const fl=data.reports.leadership.findings;
+  const fn=data.reports.news.findings;
+  const fm=data.reports.market.findings;
+  const ov=data.overview&&data.overview[0]?data.overview[0]:null;
+  document.getElementById('header-company').textContent=data.main_entity;
+  document.getElementById('header-meta').textContent=`Generated ${data.generated_at} · ${data.elapsed_seconds}s`;
+  document.getElementById('report-body').innerHTML=`
+    ${renderOverview(ov)}
+    <div class="section fade-in" style="animation-delay:0.05s">
+      <div class="section-header"><span class="section-num">01</span><span class="section-title">Entity Map</span><span class="section-count">${data.entity_map.related_entities.length} entities &middot; ${data.entity_map.related_entities.filter(e=>e.flag).length} flagged</span></div>
+      ${entityMap(data)}</div>
+    <div class="section fade-in" style="animation-delay:0.15s">
+      <div class="section-header"><span class="section-num">02</span><span class="section-title">Leadership &amp; Key People</span><span class="section-count">${fl.length} people &middot; ${fl.filter(f=>f.sentiment==='Negative').length} negative signals</span></div>
+      ${leadership(data,fl)}</div>
+    <div class="section fade-in" style="animation-delay:0.25s">
+      <div class="section-header"><span class="section-num">03</span><span class="section-title">News, Regulatory &amp; Governance</span><span class="section-count">${fn.length} findings &middot; ${fn.filter(f=>f.sentiment==='Negative').length} negative</span></div>
+      ${newsTable(fn)}</div>
+    <div class="section fade-in" style="animation-delay:0.35s">
+      <div class="section-header"><span class="section-num">04</span><span class="section-title">Market &amp; Competitive</span><span class="section-count">${fm.length} findings &middot; ${fm.filter(f=>f.sentiment==='Negative').length} negative</span></div>
+      ${marketTable(fm)}</div>`;
+  document.getElementById('search-screen').style.display='none';
+  document.getElementById('loading-screen').style.display='none';
+  document.getElementById('report-screen').style.display='block';
+  window.scrollTo(0,0);
+}
+
+function startSearch(name){
+  const typed=document.getElementById('search-input').value.trim();
+  const label=name||typed;
+  if(!label) return;
+  document.getElementById('search-screen').style.display='none';
+  document.getElementById('loading-screen').style.display='flex';
+  document.getElementById('loading-company-name').textContent=label;
+  setTimeout(()=>renderReport(DATA),2000);
+}
+
+function resetSearch(){
+  document.getElementById('report-screen').style.display='none';
+  document.getElementById('loading-screen').style.display='none';
+  document.getElementById('search-screen').style.display='flex';
+  document.getElementById('search-input').value='';
+}
+
+function exportPDF(){
+  const company=document.getElementById('header-company').textContent;
+  document.title='Due Diligence - '+company;
+  window.print();
+  document.title='Due Diligence Dashboard - Demo';
+}
+
+document.getElementById('search-input').addEventListener('keydown',e=>{if(e.key==='Enter') startSearch();});
+</script>
+</body>
+</html>
