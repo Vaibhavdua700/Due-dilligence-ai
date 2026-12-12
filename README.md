@@ -6,7 +6,7 @@ An AI tool that produces a **qualitative due diligence report** on a company for
 
 ## Try the demo (no setup needed)
 
-Open [`dashboard_demo.html`](dashboard_demo.html) in any browser. It shows a sample report for Byju's using saved data. No server and no API key are required.
+Download and open [`dashboard_demo.html`](dashboard_demo.html) in any browser. It shows a sample report for Byju's using saved data. No server and no API key are required.
 
 ## What the report contains
 
